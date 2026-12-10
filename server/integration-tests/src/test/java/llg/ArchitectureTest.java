@@ -1,6 +1,9 @@
 package llg;
 import org.junit.jupiter.api.Test;
 import java.nio.file.*;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -45,6 +48,76 @@ class ArchitectureTest {
   }
  }
 
+ private static Set<String> reachable(String start, Map<String, Set<String>> graph) {
+  var seen=new HashSet<String>();
+  var pending=new ArrayDeque<String>(graph.getOrDefault(start,Set.of()));
+  while(!pending.isEmpty()) {
+   String node=pending.removeFirst();
+   if(seen.add(node)) pending.addAll(graph.getOrDefault(node,Set.of()));
+  }
+  return seen;
+ }
+
+ private static void assertComputationalIsolation(Map<String, Set<String>> graph, Set<String> modules) {
+  Set<String> bases=Set.copyOf(BASE_MODULES.values());
+  for(String base:bases) {
+   for(String dependency:reachable(base,graph)) {
+    if(bases.contains(dependency) && !base.equals(dependency)) {
+     fail(base+" must not depend on another base module: "+dependency);
+    }
+   }
+  }
+  var owners=new HashMap<String, String>();
+  for(String module:modules) {
+   for(String dependency:reachable(module,graph)) {
+    if(dependency.startsWith(":")) {
+     String owner=owners.putIfAbsent(dependency,module);
+     if(owner!=null && !owner.equals(module)) {
+      fail("Project "+dependency+" is shared by modules "+owner+" and "+module);
+     }
+    }
+   }
+  }
+ }
+
+ private static Map<String, Set<String>> dependencyGraph(
+  Map<String, String> descriptors, Map<String, String> namesByProject, String dependencies
+ ) {
+  var graph=new HashMap<String, Set<String>>();
+  for(var entry:descriptors.entrySet()) {
+   var requires=REQUIRES.matcher(entry.getValue().replaceAll("(?s)/\\*.*?\\*/|//[^\\r\\n]*",""));
+   while(requires.find()) graph.computeIfAbsent(entry.getKey(),ignored->new HashSet<>()).add(requires.group(1));
+  }
+  for(String edge:dependencies.split("\n")) {
+   if(edge.isBlank()) continue;
+   String[] projects=edge.split(" ",2);
+   assertEquals(2,projects.length,"Invalid project dependency: "+edge);
+   String from=namesByProject.getOrDefault(projects[0],projects[0]);
+   String to=namesByProject.getOrDefault(projects[1],projects[1]);
+   graph.computeIfAbsent(from,ignored->new HashSet<>()).add(to);
+  }
+  return graph;
+ }
+
+ @Test void computationalDependenciesAreIsolated() throws Exception {
+  var descriptors=new HashMap<String, String>();
+  var namesByProject=new HashMap<String, String>();
+  try(var paths=Files.list(Path.of("../modules"))) {
+   for(var module:paths.filter(Files::isDirectory).toList()) {
+    String descriptor=Files.readString(module.resolve("src/main/java/module-info.java"));
+    var moduleName=MODULE_NAME.matcher(descriptor);
+    assertTrue(moduleName.find(),module.toString());
+    String name=moduleName.group(1);
+    namesByProject.put(":server:modules:"+module.getFileName(),name);
+    descriptors.put(name,descriptor);
+   }
+  }
+  String dependencies=System.getProperty("llg.projectDependencies");
+  assertNotNull(dependencies,"Gradle project dependency graph must be supplied to the test");
+  var graph=dependencyGraph(descriptors,namesByProject,dependencies);
+  assertComputationalIsolation(graph,Set.copyOf(namesByProject.values()));
+ }
+
  @Test void allModulesInitiallyIsolated() throws Exception {
   Path modules=Path.of("../modules");
   try(var paths=Files.list(modules)) {
@@ -71,6 +144,55 @@ class ArchitectureTest {
    "llg.textual.base","module llg.textual.base { }"
   );
   assertThrows(AssertionError.class,()->assertNoCrossBaseDependencies(descriptors));
+ }
+
+ @Test void indirectCrossBaseDependenciesAreRejected() {
+  var graph=Map.of(
+   "llg.interpersonal.base",Set.of("llg.language"),
+   "llg.language",Set.of("llg.textual.base"),
+   "llg.textual.base",Set.<String>of()
+  );
+  assertThrows(AssertionError.class,()->assertComputationalIsolation(graph,Set.of()));
+ }
+
+ @Test void mixedGradleAndJpmsDependenciesAreRejected() {
+  var descriptors=Map.of(
+   "llg.interpersonal.base","module llg.interpersonal.base { requires static transitive llg.language; }",
+   "llg.language","module llg.language { /* requires llg.logical.base; */ }"
+  );
+  var projects=Map.of(":server:language","llg.language",":server:textual","llg.textual.base");
+  var graph=dependencyGraph(descriptors,projects,":server:language :server:helper\n:server:helper :server:textual");
+  assertFalse(graph.get("llg.language").contains("llg.logical.base"));
+  assertThrows(AssertionError.class,()->assertComputationalIsolation(graph,Set.of()));
+ }
+
+ @Test void sharedMechanismProjectsAreRejectedEvenThroughAnIntermediateProject() {
+  var graph=Map.of(
+   "llg.language",Set.of(":server:helper"),
+   "llg.culture",Set.of(":server:shared"),
+   ":server:helper",Set.of(":server:shared")
+  );
+  assertThrows(AssertionError.class,()->assertComputationalIsolation(graph,Set.of("llg.language","llg.culture")));
+ }
+
+ @Test void independentProjectsAndResourceReferencesRemainAllowed() {
+  var graph=Map.of(
+   "llg.interpersonal.base",Set.of("llg.language"),
+   "llg.textual.base",Set.of(":server:textual-helper"),
+   "llg.language",Set.<String>of()
+  );
+  assertDoesNotThrow(()->assertComputationalIsolation(graph,Set.of(
+   "llg.interpersonal.base","llg.textual.base","llg.language")));
+  assertDoesNotThrow(()->assertNoCrossBaseDependencies(Map.of(
+   "llg.interpersonal.base","module llg.interpersonal.base { } // resource refers to llg.textual.base")));
+ }
+
+ @Test void cyclesWithoutCrossBaseDependenciesAreAllowed() {
+  var graph=Map.of(
+   "llg.interpersonal.base",Set.of("llg.language"),
+   "llg.language",Set.of("llg.interpersonal.base")
+  );
+  assertDoesNotThrow(()->assertComputationalIsolation(graph,Set.of("llg.interpersonal.base","llg.language")));
  }
 
  @Test void worldAccessIsRestrictedToTheSensorialBoundary() throws Exception {
