@@ -2,5 +2,7 @@ config_version=5
 [application]
 config/name="LLG"
 run/main_scene="res://scenes/main.tscn"
+[networking]
+server_url=""
 [rendering]
 renderer/rendering_method="gl_compatibility"

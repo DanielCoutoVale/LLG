@@ -5,8 +5,14 @@ extends Control
 
 func _ready() -> void:
 	http_request.request_completed.connect(_on_request_completed)
+	var endpoint: String = ProjectSettings.get_setting("networking/server_url", "")
+	if endpoint.is_empty():
+		if OS.has_feature("web"):
+			endpoint = str(JavaScriptBridge.eval("window.location.origin")) + "/message"
+		else:
+			endpoint = "http://127.0.0.1:8080/message"
 	var error := http_request.request(
-		"http://127.0.0.1:8080/message",
+		endpoint,
 		PackedStringArray(["Content-Type: text/plain"]),
 		HTTPClient.METHOD_POST,
 		"test message"
