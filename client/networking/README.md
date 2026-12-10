@@ -39,3 +39,49 @@ remote access is required. CORS controls browser response access, not
 authentication or access by non-browser clients. Use HTTPS for the page and
 endpoint to avoid mixed-content blocking and protect traffic. Secure PostgreSQL
 separately and do not place database credentials in client exports.
+
+## Export and platform checks
+
+The presets in `client/export_presets.cfg` target Godot **4.4.1 stable** and
+its matching export templates: Web (without threads), Linux and Windows
+(x86_64), macOS (universal), and Android (APK). Install that Godot version
+and its export templates first. Run the following from the repository root;
+`godot` below denotes the 4.4.1 executable. Keep the output directory outside
+the project so exports cannot be included in subsequent exports:
+
+```sh
+mkdir -p /tmp/llg-exports/{web,linux,windows,macos,android}
+godot --headless --path client --editor --import
+godot --headless --path client --export-debug Web /tmp/llg-exports/web/index.html
+godot --headless --path client --export-debug Linux /tmp/llg-exports/linux/llg.x86_64
+godot --headless --path client --export-debug Windows /tmp/llg-exports/windows/llg.exe
+godot --headless --path client --export-debug macOS /tmp/llg-exports/macos/llg.zip
+godot --headless --path client --export-debug Android /tmp/llg-exports/android/llg.apk
+```
+
+For Android, configure the Android SDK, Java SDK and a local debug keystore in
+Godot's Editor Settings before exporting; install the APK using `adb install -r`
+and launch it on a device. The preset requests the Internet permission. For a
+device, configure a reachable HTTPS endpoint before export; its localhost is
+the device itself, and Android may block cleartext HTTP. The placeholder
+`org.example.llg` Android package and macOS bundle IDs must be replaced with
+identifiers controlled by the maintainer before distribution.
+
+The exports above are for testing, not distribution: Windows signing is off,
+macOS uses ad-hoc signing, and Android uses a local debug key. Release signing,
+Apple notarization, Android release keys and store configuration require
+maintainer-owned credentials and platform tooling. Never commit keystores,
+passwords, certificates or provisioning profiles; Godot stores secret preset
+settings under the ignored `client/.godot/` directory. iOS has no preset yet;
+it requires a macOS/Xcode project and provisioning, and remains untested.
+
+Start the server as described above, configure the endpoint before exporting,
+then launch each exported build on its target. Keep the Linux/Windows executable
+and its `.pck` together; unpack the macOS ZIP before launching. Serve the web
+directory over HTTP(S), not `file://`, with the correct JavaScript and
+`application/wasm` MIME types and route `/message` to the server for the
+same-origin default. Use HTTPS and the deployment safeguards above outside
+local testing. The web preset does not require cross-origin isolation headers
+for threads. Confirm the scene displays `test message received` and record the
+OS/browser or device, export and launch results, and any failures in F08.
+An HTTP 200 alone or an export alone is not a platform acceptance check.
