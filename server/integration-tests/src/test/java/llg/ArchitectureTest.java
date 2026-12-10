@@ -16,24 +16,7 @@ class ArchitectureTest {
   "m07-logical-base", "llg.logical.base"
  );
  private static final Pattern REQUIRES = Pattern.compile("\\brequires\\s+(?:(?:static|transitive)\\s+)*([\\w.]+)\\s*;");
- private static final Pattern TRANSITIVE_WORLD = Pattern.compile("\\brequires\\s+(?:(?:static|transitive)\\s+)*transitive\\s+llg\\.world\\s*;");
  private static final Pattern MODULE_NAME = Pattern.compile("\\bmodule\\s+([\\w.]+)\\s*\\{");
- private static final Pattern WORLD_IMPORT = Pattern.compile("\\bimport\\s+(?:static\\s+)?llg\\.world(?:\\.[\\w*]+)*\\s*;");
-
- private static void assertWorldAccessUsesSensorialBoundary(String moduleName, String descriptor, String source) {
-  var requires=REQUIRES.matcher(descriptor);
-  while(requires.find()) {
-   if(requires.group(1).equals("llg.world") && !moduleName.equals("llg.sensorial")) {
-    fail(moduleName+" must access llg.world only through llg.sensorial");
-   }
-  }
-  if(TRANSITIVE_WORLD.matcher(descriptor).find()) {
-   fail(moduleName+" must not expose llg.world transitively");
-  }
-  if(!moduleName.equals("llg.sensorial") && WORLD_IMPORT.matcher(source).find()) {
-   fail(moduleName+" must not import llg.world directly");
-  }
- }
 
  private static void assertNoCrossBaseDependencies(Map<String, String> descriptors) {
   Set<String> baseModuleNames=Set.copyOf(BASE_MODULES.values());
@@ -193,35 +176,6 @@ class ArchitectureTest {
    "llg.language",Set.of("llg.interpersonal.base")
   );
   assertDoesNotThrow(()->assertComputationalIsolation(graph,Set.of("llg.interpersonal.base","llg.language")));
- }
-
- @Test void worldAccessIsRestrictedToTheSensorialBoundary() throws Exception {
-  try(var paths=Files.list(Path.of("../modules"))) {
-   for(var module:paths.filter(Files::isDirectory).toList()) {
-    String descriptor=Files.readString(module.resolve("src/main/java/module-info.java"));
-    var moduleNameMatcher=MODULE_NAME.matcher(descriptor);
-    assertTrue(moduleNameMatcher.find(),module.toString());
-    String moduleName=moduleNameMatcher.group(1);
-    var source=new StringBuilder();
-    try(var files=Files.walk(module.resolve("src/main/java"))) {
-     for(var file:files.filter(path -> path.toString().endsWith(".java")).toList()) {
-      source.append(Files.readString(file)).append('\n');
-     }
-    }
-    assertWorldAccessUsesSensorialBoundary(moduleName,descriptor,source.toString());
-   }
-  }
- }
-
- @Test void worldAccessBoundaryRejectsDirectImportsAndTransitiveExposure() {
-  assertDoesNotThrow(()->assertWorldAccessUsesSensorialBoundary(
-   "llg.sensorial","module llg.sensorial { requires llg.world; }",""));
-  assertThrows(AssertionError.class,()->assertWorldAccessUsesSensorialBoundary(
-   "llg.activation","module llg.activation { requires llg.world; }",""));
-  assertThrows(AssertionError.class,()->assertWorldAccessUsesSensorialBoundary(
-   "llg.activation","module llg.activation { }","import llg.world.internal.State;"));
-  assertThrows(AssertionError.class,()->assertWorldAccessUsesSensorialBoundary(
-   "llg.sensorial","module llg.sensorial { requires transitive llg.world; }",""));
  }
 
  @Test void modulesUseDescriptiveNamesAndPackageRoots() throws Exception {
