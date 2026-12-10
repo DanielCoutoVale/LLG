@@ -1,1 +1,7 @@
-// Coordination only; no substantive module mechanisms.
+plugins {
+    application
+}
+
+application {
+    mainClass.set("llg.application.Main")
+}
