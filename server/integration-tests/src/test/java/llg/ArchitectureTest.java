@@ -2,8 +2,31 @@ package llg;
 import org.junit.jupiter.api.Test;
 import java.nio.file.*;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 class ArchitectureTest {
+ private static final Map<String, String> BASE_MODULES = Map.of(
+  "m04-interpersonal-base", "llg.interpersonal.base",
+  "m05-textual-base", "llg.textual.base",
+  "m06-experiential-base", "llg.experiential.base",
+  "m07-logical-base", "llg.logical.base"
+ );
+ private static final Pattern REQUIRES = Pattern.compile("\\brequires\\s+(?:(?:static|transitive)\\s+)*([\\w.]+)\\s*;");
+
+ private static void assertNoCrossBaseDependencies(Map<String, String> descriptors) {
+  Set<String> baseModuleNames=Set.copyOf(BASE_MODULES.values());
+  for(var entry:descriptors.entrySet()) {
+   var requires=REQUIRES.matcher(entry.getValue());
+   while(requires.find()) {
+    String requiredModule=requires.group(1);
+    if(baseModuleNames.contains(requiredModule) && !entry.getKey().equals(requiredModule)) {
+     fail(entry.getKey()+" must not require another base module: "+requiredModule);
+    }
+   }
+  }
+ }
+
  @Test void allModulesInitiallyIsolated() throws Exception {
   Path modules=Path.of("../modules");
   try(var paths=Files.list(modules)) {
@@ -14,6 +37,22 @@ class ArchitectureTest {
   try(var paths=Files.walk(Path.of(".."))) {
    assertEquals(22,paths.filter(path -> path.getFileName().toString().equals("module-info.java")).count());
   }
+ }
+
+ @Test void baseModulesDoNotDependOnEachOther() throws Exception {
+  var descriptors=new java.util.HashMap<String, String>();
+  for(var entry:BASE_MODULES.entrySet()) {
+   descriptors.put(entry.getValue(),Files.readString(Path.of("../modules",entry.getKey(),"src/main/java/module-info.java")));
+  }
+  assertNoCrossBaseDependencies(descriptors);
+ }
+
+ @Test void forbiddenCrossBaseDependencyIsRejected() {
+  var descriptors=Map.of(
+   "llg.interpersonal.base","module llg.interpersonal.base { requires llg.textual.base; }",
+   "llg.textual.base","module llg.textual.base { }"
+  );
+  assertThrows(AssertionError.class,()->assertNoCrossBaseDependencies(descriptors));
  }
 
  @Test void modulesUseDescriptiveNamesAndPackageRoots() throws Exception {
