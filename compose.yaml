@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${LLG_DATABASE_NAME:-llg}
+      POSTGRES_USER: ${LLG_DATABASE_USER:?Set LLG_DATABASE_USER}
+      POSTGRES_PASSWORD: ${LLG_DATABASE_PASSWORD:?Set LLG_DATABASE_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - llg-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  llg-postgres:
