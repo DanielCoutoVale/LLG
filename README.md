@@ -7,4 +7,4 @@ Latin language game and research simulation based on systemic-functional linguis
 - [Tickets](tickets/INDEX.md)
 - [Agent instructions](AGENTS.md)
 
-Status: initial scaffold, not a working simulation. Java 25 and Gradle 9.1+ proposed. Run `gradle test` with these installed. Open client/project.godot in Godot 4. No Gradle wrapper or completed game yet.
+Status: initial scaffold, not a working simulation. Java 25 is required; the Gradle wrapper uses Gradle 9.1.0. Run `./gradlew test` to test the Java projects. Open client/project.godot in Godot 4.

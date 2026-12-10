@@ -1,9 +1,9 @@
 # Ticket index
 
-All tickets are pending review or implementation; scaffold is not proof of completion.
+Unchecked tickets are pending review or implementation; scaffold is not proof of completion.
 
 ## 01-foundation
-- [ ] [F01 — Initialise Java and Gradle project](01-foundation/F01.md)
+- [x] [F01 — Initialise Java and Gradle project](01-foundation/F01.md)
 - [ ] [F02 — Create 22 isolated Java modules](01-foundation/F02.md)
 - [ ] [F03 — Implement module isolation tests](01-foundation/F03.md)
 - [ ] [F04 — Enforce sensorial access boundaries](01-foundation/F04.md)
