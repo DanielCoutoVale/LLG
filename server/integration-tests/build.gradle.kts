@@ -7,8 +7,8 @@ dependencies {
 }
 
 tasks.named<Test>("test") {
-    inputs.files(rootProject.fileTree("server/modules") {
-        include("*/src/main/java/module-info.java")
+    inputs.files(rootProject.fileTree("server") {
+        include("**/src/main/java/**/*.java")
     })
     val projectDependencies = providers.provider {
         rootProject.subprojects.flatMap { project ->
