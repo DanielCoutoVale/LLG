@@ -1,1 +1,1 @@
-module llg.m10 { }
+module llg.knowledge { }

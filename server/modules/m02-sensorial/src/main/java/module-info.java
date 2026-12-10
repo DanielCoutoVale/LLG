@@ -1,1 +1,1 @@
-module llg.m02 { }
+module llg.sensorial { }
