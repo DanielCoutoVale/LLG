@@ -1,0 +1,3 @@
+# Instructions for programming agents
+
+Read specifications/architecture.md and the relevant module specification before editing. Implement one ticket at a time; check dependencies and write acceptance tests first. Never invent linguistic categories or theoretical mechanisms to fill gaps; document unresolved questions and request review. No fixed processing pipeline, shared reasoning infrastructure, authoritative social graph or access to simulated reality outside the sensorial interface. Do not retain raw sensory recordings. Do not implement historical diffs or optimise scalability prematurely. Run tests and report actual results; do not mark a ticket done without passing acceptance and regression tests. Preserve unrelated files. Follow LICENSE. See tickets/INDEX.md.
