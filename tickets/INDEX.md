@@ -4,7 +4,7 @@ Unchecked tickets are pending review or implementation; scaffold is not proof of
 
 ## 01-foundation
 - [x] [F01 — Initialise Java and Gradle project](01-foundation/F01.md)
-- [ ] [F02 — Create 22 isolated Java modules](01-foundation/F02.md)
+- [x] [F02 — Create 22 isolated Java modules](01-foundation/F02.md)
 - [ ] [F03 — Implement module isolation tests](01-foundation/F03.md)
 - [ ] [F04 — Enforce sensorial access boundaries](01-foundation/F04.md)
 - [ ] [F05 — Initialise Godot project](01-foundation/F05.md)

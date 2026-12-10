@@ -11,6 +11,9 @@ class ArchitectureTest {
    assertEquals(22,dirs.size());
    for(var dir:dirs) assertTrue(Files.exists(dir.resolve("src/main/java/module-info.java")));
   }
+  try(var paths=Files.walk(Path.of(".."))) {
+   assertEquals(22,paths.filter(path -> path.getFileName().toString().equals("module-info.java")).count());
+  }
  }
 
  @Test void modulesUseDescriptiveNamesAndPackageRoots() throws Exception {
