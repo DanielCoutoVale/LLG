@@ -10,7 +10,7 @@ public final class Main {
 
     public static void main(String[] args) throws IOException, InterruptedException, SQLException {
         BaseStores.open(System.getenv());
-        var server = new ClientServer(8080);
+        var server = ClientServer.fromEnvironment(System.getenv());
         server.start();
         Runtime.getRuntime().addShutdownHook(new Thread(server::close));
         new CountDownLatch(1).await();
