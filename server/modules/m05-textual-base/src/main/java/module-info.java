@@ -1,1 +1,4 @@
-module llg.textual.base { }
+module llg.textual.base {
+    requires java.sql;
+    exports llg.textual.base;
+}

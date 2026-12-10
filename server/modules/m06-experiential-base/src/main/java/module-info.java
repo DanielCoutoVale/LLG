@@ -1,1 +1,4 @@
-module llg.experiential.base { }
+module llg.experiential.base {
+    requires java.sql;
+    exports llg.experiential.base;
+}
