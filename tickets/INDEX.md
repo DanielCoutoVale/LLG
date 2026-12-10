@@ -9,7 +9,7 @@ Unchecked tickets are pending review or implementation; scaffold is not proof of
 - [x] [F04 — Enforce sensorial access boundaries](01-foundation/F04.md)
 - [ ] [F05 — Initialise Godot project](01-foundation/F05.md)
 - [ ] [F06 — Establish client–server communication](01-foundation/F06.md)
-- [ ] [F07 — Configure persistence and isolated schemas](01-foundation/F07.md)
+- [x] [F07 — Configure persistence and isolated schemas](01-foundation/F07.md)
 - [ ] [F08 — Test web mobile and desktop exports](01-foundation/F08.md)
 
 ## 02-world-simulation
