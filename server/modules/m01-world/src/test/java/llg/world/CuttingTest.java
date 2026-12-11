@@ -3,6 +3,7 @@ package llg.world;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
@@ -13,6 +14,31 @@ import org.junit.jupiter.api.Test;
 
 class CuttingTest {
     private static final SpatialConfiguration ORIGIN = SpatialConfiguration.atOrigin();
+
+    @Test
+    void destructionOfBeingInHoldingRelationIsNotDefined() {
+        var actor = actorWithForce(20.0);
+        var instrument = instrument(3.0, 100.0, 2, true);
+        var target = being(10.0, 2.0, new CuboidDimensions(4.0, 2.0, 1.0));
+        var holder = new MaterialBeing();
+        holder.hold(target);
+
+        assertThrows(UnsupportedOperationException.class, () -> actor.cutThrough(instrument, target, new Random(1)));
+        assertTrue(target.exists());
+        assertEquals(holder, target.holder().orElseThrow());
+        assertEquals(2, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
+
+        holder.release(target);
+        assertEquals(CuttingResult.Outcome.CUT, actor.cutThrough(instrument, target, new Random(1)).outcome());
+
+        var weakInstrument = instrument(2.0, 5.0, 2, true);
+        var hardTarget = being(5.0, 3.0, new CuboidDimensions(2.0, 1.0, 1.0));
+        weakInstrument.hold(new MaterialBeing());
+        assertThrows(UnsupportedOperationException.class,
+                () -> actor.cutThrough(weakInstrument, hardTarget, new Random(1)));
+        assertTrue(weakInstrument.exists());
+        assertTrue(hardTarget.exists());
+    }
 
     @Test
     void successfulCutConservesMassAndReplacesTargetWithOrientedHalves() {

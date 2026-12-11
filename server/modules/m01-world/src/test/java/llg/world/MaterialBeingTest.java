@@ -47,21 +47,86 @@ class MaterialBeingTest {
     }
 
     @Test
-    void holdingAndReleasingBeingChangesItsPhysicalHeldState() {
+    void holdingAndReleasingIdentifiesTheHolderAndCouplesTranslation() {
+        var firstHolder = new MaterialBeing();
+        var secondHolder = new MaterialBeing();
         var fruit = new MaterialBeing();
         var otherFruit = new MaterialBeing();
+        fruit.moveTo(new Vector3(1.0, 2.0, 3.0));
+        otherFruit.moveTo(new Vector3(-1.0, -2.0, -3.0));
 
         assertFalse(fruit.isHeld());
-        assertFalse(otherFruit.isHeld());
-
-        fruit.hold();
-
+        firstHolder.hold(fruit);
+        secondHolder.hold(otherFruit);
         assertTrue(fruit.isHeld());
-        assertFalse(otherFruit.isHeld());
+        assertEquals(firstHolder, fruit.holder().orElseThrow());
+        assertEquals(secondHolder, otherFruit.holder().orElseThrow());
 
-        fruit.release();
+        firstHolder.displace(new Vector3(3.0, -2.0, 5.0));
+        assertEquals(new Vector3(4.0, 0.0, 8.0), fruit.spatialConfiguration().centre());
+        assertEquals(new Vector3(-1.0, -2.0, -3.0), otherFruit.spatialConfiguration().centre());
 
+        firstHolder.release(fruit);
         assertFalse(fruit.isHeld());
+        assertTrue(fruit.holder().isEmpty());
+        firstHolder.displace(new Vector3(1.0, 1.0, 1.0));
+        assertEquals(new Vector3(4.0, 0.0, 8.0), fruit.spatialConfiguration().centre());
+        assertTrue(otherFruit.isHeld());
+    }
+
+    @Test
+    void movingHolderTranslatesHeldBeingAndPreservesOrientations() {
+        var holder = new MaterialBeing();
+        var fruit = new MaterialBeing();
+        fruit.moveTo(new Vector3(2.0, 3.0, 4.0));
+        var originalSpatial = fruit.spatialConfiguration();
+
+        holder.hold(fruit);
+        holder.moveTo(new Vector3(5.0, 6.0, 7.0));
+
+        assertEquals(new Vector3(7.0, 9.0, 11.0), fruit.spatialConfiguration().centre());
+        assertEquals(originalSpatial.front(), fruit.spatialConfiguration().front());
+        assertEquals(originalSpatial.top(), fruit.spatialConfiguration().top());
+    }
+
+    @Test
+    void anotherBeingCannotReleaseOrSimultaneouslyHoldTheHeldBeing() {
+        var holder = new MaterialBeing();
+        var other = new MaterialBeing();
+        var fruit = new MaterialBeing();
+        holder.hold(fruit);
+
+        other.release(fruit);
+        assertEquals(holder, fruit.holder().orElseThrow());
+        assertThrows(UnsupportedOperationException.class, () -> other.hold(fruit));
+        assertEquals(holder, fruit.holder().orElseThrow());
+    }
+
+    @Test
+    void heldBeingsCanCarryOthersWithoutCreatingCycles() {
+        var first = new MaterialBeing();
+        var second = new MaterialBeing();
+        var third = new MaterialBeing();
+        first.hold(second);
+        second.hold(third);
+
+        assertThrows(IllegalArgumentException.class, () -> third.hold(first));
+        assertThrows(IllegalArgumentException.class, () -> first.hold(first));
+        first.displace(new Vector3(1.0, 2.0, 3.0));
+        assertEquals(first.spatialConfiguration().centre(), second.spatialConfiguration().centre());
+        assertEquals(first.spatialConfiguration().centre(), third.spatialConfiguration().centre());
+    }
+
+    @Test
+    void failedTranslationDoesNotMoveOnlyPartOfHoldingChain() {
+        var holder = new MaterialBeing();
+        var fruit = new MaterialBeing();
+        fruit.moveTo(new Vector3(Double.MAX_VALUE, 0.0, 0.0));
+        holder.hold(fruit);
+
+        assertThrows(IllegalArgumentException.class, () -> holder.displace(new Vector3(Double.MAX_VALUE, 0.0, 0.0)));
+        assertEquals(new Vector3(0.0, 0.0, 0.0), holder.spatialConfiguration().centre());
+        assertEquals(new Vector3(Double.MAX_VALUE, 0.0, 0.0), fruit.spatialConfiguration().centre());
     }
 
     @Test

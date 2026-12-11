@@ -1,15 +1,22 @@
 package llg.world;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.Set;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
 
 public final class MaterialBeing {
+    private static final Object HOLDING_LOCK = new Object();
     private final UUID id;
     private volatile SpatialConfiguration spatialConfiguration;
-    private volatile boolean held;
+    private volatile MaterialBeing holder;
+    private final Set<MaterialBeing> heldBeings = new HashSet<>();
     private volatile PhysicalProperties physicalProperties;
     private volatile CuttingInstrumentProperties cuttingInstrumentProperties;
     private volatile Double maximumApplicableForce;
@@ -47,7 +54,11 @@ public final class MaterialBeing {
     }
 
     public boolean isHeld() {
-        return held;
+        return holder != null;
+    }
+
+    public Optional<MaterialBeing> holder() {
+        return Optional.ofNullable(holder);
     }
 
     public boolean exists() {
@@ -100,6 +111,15 @@ public final class MaterialBeing {
             MaterialBeing instrument,
             MaterialBeing target,
             RandomGenerator random) {
+        synchronized (HOLDING_LOCK) {
+            return cutThroughLocked(instrument, target, random);
+        }
+    }
+
+    private CuttingResult cutThroughLocked(
+            MaterialBeing instrument,
+            MaterialBeing target,
+            RandomGenerator random) {
         Objects.requireNonNull(instrument, "instrument");
         Objects.requireNonNull(target, "target");
         Objects.requireNonNull(random, "random");
@@ -135,6 +155,7 @@ public final class MaterialBeing {
                 }
                 if (toolMaterial.hardness() <= targetMaterial.hardness()) {
                     if (force > toolProperties.destructionForceLimit()) {
+                        instrument.requireNoHoldingRelations();
                         instrument.exists = false;
                         return CuttingResult.of(CuttingResult.Outcome.INSTRUMENT_DESTROYED);
                     }
@@ -144,6 +165,7 @@ public final class MaterialBeing {
                     return CuttingResult.of(CuttingResult.Outcome.UNCHANGED);
                 }
 
+                target.requireNoHoldingRelations();
                 var axis = selectLongestAxis(targetMaterial.dimensions(), random);
                 var dimension = targetMaterial.dimensions().length(axis);
                 var offset = dimension / 4.0;
@@ -164,29 +186,86 @@ public final class MaterialBeing {
         }
     }
 
-    public synchronized void hold() {
-        held = true;
+    public void hold(MaterialBeing being) {
+        Objects.requireNonNull(being, "being");
+        synchronized (HOLDING_LOCK) {
+            if (!exists || !being.exists) {
+                throw new IllegalStateException("Non-existing beings cannot hold or be held");
+            }
+            for (var current = this; current != null; current = current.holder) {
+                if (current.equals(being)) {
+                    throw new IllegalArgumentException("Holding cannot form a cycle");
+                }
+            }
+            if (being.holder == this) {
+                return;
+            }
+            if (being.holder != null) {
+                throw new UnsupportedOperationException("Multiple holders are not defined");
+            }
+            if (!heldBeings.add(being)) {
+                throw new IllegalArgumentException("A being with this identity is already held");
+            }
+            being.holder = this;
+        }
     }
 
-    public synchronized void release() {
-        held = false;
+    public void release(MaterialBeing being) {
+        Objects.requireNonNull(being, "being");
+        synchronized (HOLDING_LOCK) {
+            if (being.holder == this) {
+                heldBeings.remove(being);
+                being.holder = null;
+            }
+        }
     }
 
-    public synchronized void moveTo(Vector3 centre) {
-        spatialConfiguration = spatialConfiguration.withCentre(centre);
+    public void moveTo(Vector3 centre) {
+        Objects.requireNonNull(centre, "centre");
+        synchronized (HOLDING_LOCK) {
+            if (heldBeings.isEmpty()) {
+                spatialConfiguration = spatialConfiguration.withCentre(centre);
+                return;
+            }
+            var old = spatialConfiguration.centre();
+            translateHeld(new Vector3(centre.x() - old.x(), centre.y() - old.y(), centre.z() - old.z()), centre);
+        }
     }
 
-    public synchronized void displace(Vector3 displacement) {
+    public void displace(Vector3 displacement) {
         Objects.requireNonNull(displacement, "displacement");
-        var centre = spatialConfiguration.centre();
-        spatialConfiguration = spatialConfiguration.withCentre(new Vector3(
-                centre.x() + displacement.x(),
-                centre.y() + displacement.y(),
-                centre.z() + displacement.z()));
+        synchronized (HOLDING_LOCK) {
+            translateHeld(displacement, null);
+        }
     }
 
-    public synchronized void setOrientation(Vector3 front, Vector3 top) {
-        spatialConfiguration = spatialConfiguration.withOrientation(front, top);
+    public void setOrientation(Vector3 front, Vector3 top) {
+        synchronized (HOLDING_LOCK) {
+            spatialConfiguration = spatialConfiguration.withOrientation(front, top);
+        }
+    }
+
+    private void translateHeld(Vector3 displacement, Vector3 destination) {
+        Map<MaterialBeing, SpatialConfiguration> updates = new LinkedHashMap<>();
+        var pending = new ArrayList<MaterialBeing>();
+        pending.add(this);
+        for (int i = 0; i < pending.size(); i++) {
+            var being = pending.get(i);
+            var centre = being.spatialConfiguration.centre();
+            var next = being == this && destination != null ? destination : new Vector3(
+                    centre.x() + displacement.x(),
+                    centre.y() + displacement.y(),
+                    centre.z() + displacement.z());
+            updates.put(being, being.spatialConfiguration.withCentre(next));
+            pending.addAll(being.heldBeings);
+        }
+        updates.forEach((being, spatial) -> being.spatialConfiguration = spatial);
+    }
+
+    private void requireNoHoldingRelations() {
+        if (holder != null || !heldBeings.isEmpty()) {
+            throw new UnsupportedOperationException("Destruction of beings in holding relations is not defined");
+        }
     }
 
     private static CuboidDimensions.Axis selectLongestAxis(
