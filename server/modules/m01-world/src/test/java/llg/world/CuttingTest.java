@@ -31,6 +31,8 @@ class CuttingTest {
         assertNotEquals(target.id(), second.id());
         assertEquals(5.0, first.physicalProperties().orElseThrow().mass());
         assertEquals(5.0, second.physicalProperties().orElseThrow().mass());
+        assertEquals(10.0, first.physicalProperties().orElseThrow().mass()
+                + second.physicalProperties().orElseThrow().mass());
         assertEquals(2.0, first.physicalProperties().orElseThrow().hardness());
         assertEquals(2.0, second.physicalProperties().orElseThrow().hardness());
         assertEquals(new CuboidDimensions(2.0, 2.0, 1.0),
@@ -43,6 +45,8 @@ class CuttingTest {
         assertEquals(ORIGIN.top(), first.spatialConfiguration().top());
         assertEquals(ORIGIN.front(), second.spatialConfiguration().front());
         assertEquals(ORIGIN.top(), second.spatialConfiguration().top());
+        assertEquals(0.0, first.spatialConfiguration().front()
+                .dot(first.spatialConfiguration().top()), 1e-9);
         assertTrue(4.0 * 2.0 >= 2.0 * 1.0);
         assertTrue(4.0 * 1.0 >= 2.0 * 1.0);
     }
@@ -56,6 +60,7 @@ class CuttingTest {
         knife.disableCuttingFunctionality();
 
         assertTrue(fruit.cuttingInstrumentProperties().isEmpty());
+        assertTrue(fruit.maximumApplicableForce().isEmpty());
         assertTrue(knife.exists());
         assertEquals(knifeId, knife.id());
         assertFalse(knife.isUsableCuttingInstrument());
@@ -152,6 +157,36 @@ class CuttingTest {
                         || dimensions.front() == 4.0 && dimensions.top() == 2.0);
                 assertEquals(1.0, dimensions.lateral());
             }
+        }
+    }
+
+    @Test
+    void longestLateralAxisOffsetsPartsAlongLocalLateralDirection() {
+        var actor = actorWithForce(10.0);
+        var instrument = instrument(3.0, 20.0, 2, true);
+        var spatial = new SpatialConfiguration(
+                new Vector3(3.0, 4.0, 5.0),
+                new Vector3(0.0, 0.0, 1.0),
+                new Vector3(1.0, 0.0, 0.0));
+        var target = new MaterialBeing(
+                spatial,
+                new PhysicalProperties(8.0, 2.0, new CuboidDimensions(2.0, 3.0, 5.0)));
+        target.setRequiredCuttingForce(5.0);
+
+        var result = actor.cutThrough(instrument, target, new Random(2));
+
+        assertEquals(CuttingResult.Outcome.CUT, result.outcome());
+        assertEquals(new Vector3(3.0, 5.25, 5.0),
+                result.resultingBeings().get(0).spatialConfiguration().centre());
+        assertEquals(new Vector3(3.0, 2.75, 5.0),
+                result.resultingBeings().get(1).spatialConfiguration().centre());
+        for (var part : result.resultingBeings()) {
+            assertEquals(spatial.front(), part.spatialConfiguration().front());
+            assertEquals(spatial.top(), part.spatialConfiguration().top());
+            assertEquals(0.0, part.spatialConfiguration().front()
+                    .dot(part.spatialConfiguration().top()), 1e-9);
+            assertEquals(new CuboidDimensions(2.0, 3.0, 2.5),
+                    part.physicalProperties().orElseThrow().dimensions());
         }
     }
 
