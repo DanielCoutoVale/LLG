@@ -6,6 +6,7 @@ import java.util.UUID;
 public final class MaterialBeing {
     private final UUID id;
     private volatile SpatialConfiguration spatialConfiguration;
+    private volatile boolean held;
 
     public MaterialBeing(UUID id) {
         this(id, SpatialConfiguration.atOrigin());
@@ -26,6 +27,18 @@ public final class MaterialBeing {
 
     public SpatialConfiguration spatialConfiguration() {
         return spatialConfiguration;
+    }
+
+    public boolean isHeld() {
+        return held;
+    }
+
+    public synchronized void hold() {
+        held = true;
+    }
+
+    public synchronized void release() {
+        held = false;
     }
 
     public synchronized void moveTo(Vector3 centre) {

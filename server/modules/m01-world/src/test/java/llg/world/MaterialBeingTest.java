@@ -1,8 +1,10 @@
 package llg.world;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -42,6 +44,24 @@ class MaterialBeingTest {
         assertEquals(new Vector3(2.0, 2.0, 7.0), fruit.spatialConfiguration().centre());
         assertEquals(originalFront, fruit.spatialConfiguration().front());
         assertEquals(originalTop, fruit.spatialConfiguration().top());
+    }
+
+    @Test
+    void holdingAndReleasingBeingChangesItsPhysicalHeldState() {
+        var fruit = new MaterialBeing();
+        var otherFruit = new MaterialBeing();
+
+        assertFalse(fruit.isHeld());
+        assertFalse(otherFruit.isHeld());
+
+        fruit.hold();
+
+        assertTrue(fruit.isHeld());
+        assertFalse(otherFruit.isHeld());
+
+        fruit.release();
+
+        assertFalse(fruit.isHeld());
     }
 
     @Test
