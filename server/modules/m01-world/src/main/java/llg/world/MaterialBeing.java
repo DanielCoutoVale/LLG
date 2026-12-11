@@ -179,6 +179,8 @@ public final class MaterialBeing {
                 var second = new MaterialBeing(
                         target.spatialConfiguration.withCentre(secondCentre),
                         targetMaterial.halved(targetMaterial.mass() / 2.0, axis));
+                first.setRequiredCuttingForce(requiredForce);
+                second.setRequiredCuttingForce(requiredForce);
                 instrument.cuttingInstrumentProperties = toolProperties.afterSuccessfulCut();
                 target.exists = false;
                 return new CuttingResult(CuttingResult.Outcome.CUT, java.util.List.of(first, second));

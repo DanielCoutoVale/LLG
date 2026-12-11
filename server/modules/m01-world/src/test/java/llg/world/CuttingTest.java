@@ -81,6 +81,25 @@ class CuttingTest {
     }
 
     @Test
+    void cutResultsRetainRequiredForceAndCanBeCutAgain() {
+        var actor = actorWithForce(6.0);
+        var instrument = instrument(3.0, 100.0, 3, true);
+        var target = being(10.0, 2.0, new CuboidDimensions(4.0, 2.0, 1.0), 5.5);
+
+        var firstCut = actor.cutThrough(instrument, target, new Random(1));
+
+        assertEquals(CuttingResult.Outcome.CUT, firstCut.outcome());
+        assertEquals(2, firstCut.resultingBeings().size());
+        for (var part : firstCut.resultingBeings()) {
+            assertEquals(2.0, part.physicalProperties().orElseThrow().hardness());
+            assertEquals(5.5, part.requiredCuttingForce().orElseThrow());
+            assertEquals(CuttingResult.Outcome.CUT,
+                    actor.cutThrough(instrument, part, new Random(2)).outcome());
+        }
+        assertEquals(0, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
+    }
+
+    @Test
     void fruitHasNoInstrumentPropertiesAndDisabledKnifeKeepsItsIdentity() {
         var fruit = being(5.0, 1.0, new CuboidDimensions(2.0, 1.0, 1.0));
         var knife = instrument(2.0, 10.0, 2, true);
