@@ -13,7 +13,7 @@ Unchecked tickets are pending review or implementation; scaffold is not proof of
 - [ ] [F08 — Test web mobile and desktop exports](01-foundation/F08.md) — web/Linux evidence recorded; device and other host launches outstanding
 
 ## 02-world-simulation
-- [ ] [W01 — Represent material bounded beings](02-world-simulation/W01.md)
+- [x] [W01 — Represent material bounded beings](02-world-simulation/W01.md)
 - [ ] [W02 — Represent spatial configurations](02-world-simulation/W02.md)
 - [ ] [W03 — Implement physical displacement](02-world-simulation/W03.md)
 - [ ] [W04 — Implement physical holding and releasing](02-world-simulation/W04.md)
