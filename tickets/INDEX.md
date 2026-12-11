@@ -15,7 +15,7 @@ Unchecked tickets are pending review or implementation; scaffold is not proof of
 ## 02-world-simulation
 - [x] [W01 — Represent material bounded beings](02-world-simulation/W01.md)
 - [x] [W02 — Represent spatial configurations](02-world-simulation/W02.md)
-- [ ] [W03 — Implement physical displacement](02-world-simulation/W03.md)
+- [x] [W03 — Implement physical displacement](02-world-simulation/W03.md)
 - [ ] [W04 — Implement physical holding and releasing](02-world-simulation/W04.md)
 - [ ] [W05 — Implement physical cutting](02-world-simulation/W05.md)
 - [ ] [W06 — Implement character-specific visual perception](02-world-simulation/W06.md)

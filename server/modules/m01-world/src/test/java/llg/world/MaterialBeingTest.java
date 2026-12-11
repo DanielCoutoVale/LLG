@@ -31,6 +31,20 @@ class MaterialBeingTest {
     }
 
     @Test
+    void displacingBeingAddsToItsCentreWithoutChangingItsOrientation() {
+        var fruit = new MaterialBeing();
+        var originalFront = fruit.spatialConfiguration().front();
+        var originalTop = fruit.spatialConfiguration().top();
+
+        fruit.displace(new Vector3(3.0, -2.0, 5.0));
+        fruit.displace(new Vector3(-1.0, 4.0, 2.0));
+
+        assertEquals(new Vector3(2.0, 2.0, 7.0), fruit.spatialConfiguration().centre());
+        assertEquals(originalFront, fruit.spatialConfiguration().front());
+        assertEquals(originalTop, fruit.spatialConfiguration().top());
+    }
+
+    @Test
     void changingOrientationPreservesCentreAndOrthogonality() {
         var fruit = new MaterialBeing();
         var centre = new Vector3(4.0, 5.0, 6.0);
