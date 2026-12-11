@@ -16,20 +16,60 @@ class CuttingTest {
     private static final SpatialConfiguration ORIGIN = SpatialConfiguration.atOrigin();
 
     @Test
+    void cuttingRequiresActorToHoldInstrumentAndReleaseStopsCuts() {
+        var actor = actorWithForce(20.0);
+        var instrument = instrument(3.0, 100.0, 3, true);
+        var target = being(10.0, 2.0, new CuboidDimensions(4.0, 2.0, 1.0));
+        var instrumentProperties = instrument.cuttingInstrumentProperties().orElseThrow();
+        var targetSpatial = target.spatialConfiguration();
+        var targetProperties = target.physicalProperties();
+
+        assertEquals(CuttingResult.Outcome.INSTRUMENT_NOT_HELD,
+                actor.cutThrough(instrument, target, new Random(1)).outcome());
+        assertEquals(instrumentProperties, instrument.cuttingInstrumentProperties().orElseThrow());
+        assertEquals(targetSpatial, target.spatialConfiguration());
+        assertEquals(targetProperties, target.physicalProperties());
+        assertTrue(target.exists());
+
+        var otherHolder = new MaterialBeing();
+        otherHolder.hold(instrument);
+        assertEquals(CuttingResult.Outcome.INSTRUMENT_NOT_HELD,
+                actor.cutThrough(instrument, target, new Random(1)).outcome());
+        assertEquals(instrumentProperties, instrument.cuttingInstrumentProperties().orElseThrow());
+        assertEquals(targetSpatial, target.spatialConfiguration());
+        assertEquals(targetProperties, target.physicalProperties());
+        assertTrue(target.exists());
+
+        otherHolder.release(instrument);
+        actor.hold(instrument);
+        assertEquals(CuttingResult.Outcome.CUT,
+                actor.cutThrough(instrument, target, new Random(1)).outcome());
+        assertEquals(2, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
+
+        actor.release(instrument);
+        var secondTarget = being(10.0, 2.0, new CuboidDimensions(4.0, 2.0, 1.0));
+        assertEquals(CuttingResult.Outcome.INSTRUMENT_NOT_HELD,
+                actor.cutThrough(instrument, secondTarget, new Random(1)).outcome());
+        assertEquals(2, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
+        assertTrue(secondTarget.exists());
+    }
+
+    @Test
     void destructionOfBeingInHoldingRelationIsNotDefined() {
         var actor = actorWithForce(20.0);
         var instrument = instrument(3.0, 100.0, 2, true);
+        actor.hold(instrument);
         var target = being(10.0, 2.0, new CuboidDimensions(4.0, 2.0, 1.0));
         var holder = new MaterialBeing();
         holder.hold(target);
 
-        assertThrows(UnsupportedOperationException.class, () -> actor.cutThrough(instrument, target, new Random(1)));
+        assertThrows(UnsupportedOperationException.class, () -> cut(actor, instrument, target, new Random(1)));
         assertTrue(target.exists());
         assertEquals(holder, target.holder().orElseThrow());
         assertEquals(2, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
 
         holder.release(target);
-        assertEquals(CuttingResult.Outcome.CUT, actor.cutThrough(instrument, target, new Random(1)).outcome());
+        assertEquals(CuttingResult.Outcome.CUT, cut(actor, instrument, target, new Random(1)).outcome());
     }
 
     @Test
@@ -38,7 +78,7 @@ class CuttingTest {
         var instrument = instrument(3.0, 100.0, 2, true);
         var target = being(10.0, 2.0, new CuboidDimensions(4.0, 2.0, 1.0));
 
-        var result = actor.cutThrough(instrument, target, new Random(1));
+        var result = cut(actor, instrument, target, new Random(1));
 
         assertEquals(CuttingResult.Outcome.CUT, result.outcome());
         assertFalse(target.exists());
@@ -78,7 +118,7 @@ class CuttingTest {
         var instrument = instrument(3.0, 100.0, 3, true);
         var target = being(10.0, 2.0, new CuboidDimensions(4.0, 2.0, 1.0), 5.5);
 
-        var firstCut = actor.cutThrough(instrument, target, new Random(1));
+        var firstCut = cut(actor, instrument, target, new Random(1));
 
         assertEquals(CuttingResult.Outcome.CUT, firstCut.outcome());
         assertEquals(2, firstCut.resultingBeings().size());
@@ -86,7 +126,7 @@ class CuttingTest {
             assertEquals(2.0, part.physicalProperties().orElseThrow().hardness());
             assertEquals(5.5, part.requiredCuttingForce().orElseThrow());
             assertEquals(CuttingResult.Outcome.CUT,
-                    actor.cutThrough(instrument, part, new Random(2)).outcome());
+                    cut(actor, instrument, part, new Random(2)).outcome());
         }
         assertEquals(0, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
     }
@@ -113,25 +153,25 @@ class CuttingTest {
         var target = being(5.0, 2.0, new CuboidDimensions(2.0, 1.0, 1.0));
 
         assertEquals(CuttingResult.Outcome.UNCHANGED,
-                actor.cutThrough(instrument, target, new Random(1)).outcome());
+                cut(actor, instrument, target, new Random(1)).outcome());
         assertEquals(2, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
         assertTrue(target.exists());
 
         actor.setMaximumApplicableForce(5.0);
         var equalForceTarget = being(5.0, 2.0, new CuboidDimensions(2.0, 1.0, 1.0));
         assertEquals(CuttingResult.Outcome.UNCHANGED,
-                actor.cutThrough(instrument, equalForceTarget, new Random(1)).outcome());
+                cut(actor, instrument, equalForceTarget, new Random(1)).outcome());
         assertTrue(equalForceTarget.exists());
 
         var equalHardnessTarget = being(5.0, 3.0, new CuboidDimensions(2.0, 1.0, 1.0));
         assertEquals(CuttingResult.Outcome.UNCHANGED,
-                actor.cutThrough(instrument, equalHardnessTarget, new Random(1)).outcome());
+                cut(actor, instrument, equalHardnessTarget, new Random(1)).outcome());
         assertTrue(equalHardnessTarget.exists());
 
         actor.setMaximumApplicableForce(6.0);
         var insufficientForceTarget = being(5.0, 2.0, new CuboidDimensions(6.0, 1.0, 1.0), 6.0);
         assertEquals(CuttingResult.Outcome.UNCHANGED,
-                actor.cutThrough(instrument, insufficientForceTarget, new Random(1)).outcome());
+                cut(actor, instrument, insufficientForceTarget, new Random(1)).outcome());
         assertTrue(insufficientForceTarget.exists());
         assertEquals(2, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
     }
@@ -151,16 +191,22 @@ class CuttingTest {
             var carried = new MaterialBeing();
             instrument.hold(carried);
 
+            actor.setMaximumApplicableForce(5.01);
+            assertEquals(CuttingResult.Outcome.INSTRUMENT_NOT_HELD,
+                    actor.cutThrough(instrument, target, new Random(1)).outcome());
+            assertTrue(instrument.isUsableCuttingInstrument());
+            assertEquals(2, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
+
+            holder.release(instrument);
+            actor.hold(instrument);
             actor.setMaximumApplicableForce(4.0);
-            assertEquals(CuttingResult.Outcome.UNCHANGED,
-                    actor.cutThrough(instrument, target, new Random(1)).outcome());
+            assertEquals(CuttingResult.Outcome.UNCHANGED, cut(actor, instrument, target, new Random(1)).outcome());
             actor.setMaximumApplicableForce(5.0);
-            assertEquals(CuttingResult.Outcome.UNCHANGED,
-                    actor.cutThrough(instrument, target, new Random(1)).outcome());
+            assertEquals(CuttingResult.Outcome.UNCHANGED, cut(actor, instrument, target, new Random(1)).outcome());
             assertTrue(instrument.isUsableCuttingInstrument());
 
             actor.setMaximumApplicableForce(5.01);
-            var result = actor.cutThrough(instrument, target, new Random(1));
+            var result = cut(actor, instrument, target, new Random(1));
             assertEquals(CuttingResult.Outcome.INSTRUMENT_BROKEN, result.outcome());
             assertTrue(result.resultingBeings().isEmpty());
             assertTrue(instrument.exists());
@@ -172,10 +218,11 @@ class CuttingTest {
             assertEquals(targetSpatial, target.spatialConfiguration());
             assertEquals(targetProperties, target.physicalProperties());
             assertEquals(5.0, target.requiredCuttingForce().orElseThrow());
-            assertEquals(CuttingResult.Outcome.INSTRUMENT_UNUSABLE,
-                    actor.cutThrough(instrument, target, new Random(1)).outcome());
+            assertEquals(CuttingResult.Outcome.INSTRUMENT_UNUSABLE, cut(actor, instrument, target, new Random(1)).outcome());
 
-            assertEquals(holder, instrument.holder().orElseThrow());
+            assertEquals(actor, instrument.holder().orElseThrow());
+            actor.release(instrument);
+            holder.hold(instrument);
             holder.displace(new Vector3(1.0, 2.0, 3.0));
             assertEquals(new Vector3(1.0, 2.0, 3.0), instrument.spatialConfiguration().centre());
             assertEquals(instrument.spatialConfiguration().centre(), carried.spatialConfiguration().centre());
@@ -194,7 +241,7 @@ class CuttingTest {
         for (int use = 0; use < 2; use++) {
             var target = being(4.0, 2.0, new CuboidDimensions(2.0, 1.0, 1.0));
             assertEquals(CuttingResult.Outcome.CUT,
-                    actor.cutThrough(instrument, target, new Random(use)).outcome());
+                    cut(actor, instrument, target, new Random(use)).outcome());
         }
 
         assertTrue(instrument.exists());
@@ -203,7 +250,7 @@ class CuttingTest {
         assertEquals(0, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
         var finalTarget = being(4.0, 2.0, new CuboidDimensions(2.0, 1.0, 1.0));
         assertEquals(CuttingResult.Outcome.INSTRUMENT_UNUSABLE,
-                actor.cutThrough(instrument, finalTarget, new Random(3)).outcome());
+                cut(actor, instrument, finalTarget, new Random(3)).outcome());
         assertTrue(instrument.exists());
         assertTrue(finalTarget.exists());
     }
@@ -216,7 +263,7 @@ class CuttingTest {
         target.setMaximumApplicableForce(10.0);
         var id = target.id();
         var spatial = target.spatialConfiguration();
-        assertEquals(CuttingResult.Outcome.CUT, actor.cutThrough(instrument, target, new Random(1)).outcome());
+        assertEquals(CuttingResult.Outcome.CUT, cut(actor, instrument, target, new Random(1)).outcome());
         assertEquals(id, target.id());
         assertFalse(target.exists());
 
@@ -245,7 +292,7 @@ class CuttingTest {
 
         for (int use = 0; use < 20; use++) {
             var target = being(6.0, 2.0, new CuboidDimensions(4.0, 4.0, 1.0));
-            var result = actor.cutThrough(instrument, target, random);
+            var result = cut(actor, instrument, target, random);
             assertEquals(CuttingResult.Outcome.CUT, result.outcome());
             for (var part : result.resultingBeings()) {
                 var dimensions = part.physicalProperties().orElseThrow().dimensions();
@@ -269,7 +316,7 @@ class CuttingTest {
                 new PhysicalProperties(8.0, 2.0, new CuboidDimensions(2.0, 3.0, 5.0)));
         target.setRequiredCuttingForce(5.0);
 
-        var result = actor.cutThrough(instrument, target, new Random(2));
+        var result = cut(actor, instrument, target, new Random(2));
 
         assertEquals(CuttingResult.Outcome.CUT, result.outcome());
         assertEquals(new Vector3(3.0, 5.25, 5.0),
@@ -294,6 +341,8 @@ class CuttingTest {
         var secondActor = actorWithForce(0.0);
         firstBeing.setRequiredCuttingForce(0.0);
         secondBeing.setRequiredCuttingForce(0.0);
+        firstActor.hold(firstBeing);
+        secondActor.hold(secondBeing);
         var ready = new CountDownLatch(2);
         var start = new CountDownLatch(1);
         var executor = Executors.newFixedThreadPool(2, task -> {
@@ -328,6 +377,17 @@ class CuttingTest {
         var actor = new MaterialBeing();
         actor.setMaximumApplicableForce(force);
         return actor;
+    }
+
+    private static CuttingResult cut(
+            MaterialBeing actor,
+            MaterialBeing instrument,
+            MaterialBeing target,
+            Random random) {
+        if (instrument.holder().isEmpty()) {
+            actor.hold(instrument);
+        }
+        return actor.cutThrough(instrument, target, random);
     }
 
     private static MaterialBeing instrument(double hardness, double destructionLimit, int uses, boolean functional) {
