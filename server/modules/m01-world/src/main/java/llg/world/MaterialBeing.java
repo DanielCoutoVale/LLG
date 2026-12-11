@@ -123,6 +123,9 @@ public final class MaterialBeing {
         Objects.requireNonNull(instrument, "instrument");
         Objects.requireNonNull(target, "target");
         Objects.requireNonNull(random, "random");
+        if (!exists || !instrument.exists || !target.exists) {
+            return CuttingResult.of(CuttingResult.Outcome.UNCHANGED);
+        }
         if (instrument == this || target == this || instrument == target
                 || instrument.id.equals(target.id) || instrument.id.equals(id) || target.id.equals(id)) {
             return CuttingResult.of(CuttingResult.Outcome.UNCHANGED);
@@ -155,9 +158,8 @@ public final class MaterialBeing {
                 }
                 if (toolMaterial.hardness() <= targetMaterial.hardness()) {
                     if (force > toolProperties.destructionForceLimit()) {
-                        instrument.requireNoHoldingRelations();
-                        instrument.exists = false;
-                        return CuttingResult.of(CuttingResult.Outcome.INSTRUMENT_DESTROYED);
+                        instrument.cuttingInstrumentProperties = toolProperties.withoutFunctionality();
+                        return CuttingResult.of(CuttingResult.Outcome.INSTRUMENT_BROKEN);
                     }
                     return CuttingResult.of(CuttingResult.Outcome.UNCHANGED);
                 }
@@ -215,6 +217,9 @@ public final class MaterialBeing {
     public void release(MaterialBeing being) {
         Objects.requireNonNull(being, "being");
         synchronized (HOLDING_LOCK) {
+            if (!exists || !being.exists) {
+                throw new IllegalStateException("Non-existing beings cannot release or be released");
+            }
             if (being.holder == this) {
                 heldBeings.remove(being);
                 being.holder = null;
@@ -225,6 +230,7 @@ public final class MaterialBeing {
     public void moveTo(Vector3 centre) {
         Objects.requireNonNull(centre, "centre");
         synchronized (HOLDING_LOCK) {
+            requireExistence();
             if (heldBeings.isEmpty()) {
                 spatialConfiguration = spatialConfiguration.withCentre(centre);
                 return;
@@ -237,13 +243,21 @@ public final class MaterialBeing {
     public void displace(Vector3 displacement) {
         Objects.requireNonNull(displacement, "displacement");
         synchronized (HOLDING_LOCK) {
+            requireExistence();
             translateHeld(displacement, null);
         }
     }
 
     public void setOrientation(Vector3 front, Vector3 top) {
         synchronized (HOLDING_LOCK) {
+            requireExistence();
             spatialConfiguration = spatialConfiguration.withOrientation(front, top);
+        }
+    }
+
+    private void requireExistence() {
+        if (!exists) {
+            throw new IllegalStateException("A non-existing being cannot perform physical actions");
         }
     }
 

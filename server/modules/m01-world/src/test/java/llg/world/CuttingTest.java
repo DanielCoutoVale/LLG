@@ -30,7 +30,6 @@ class CuttingTest {
 
         holder.release(target);
         assertEquals(CuttingResult.Outcome.CUT, actor.cutThrough(instrument, target, new Random(1)).outcome());
-
     }
 
     @Test
@@ -162,7 +161,7 @@ class CuttingTest {
 
             actor.setMaximumApplicableForce(5.01);
             var result = actor.cutThrough(instrument, target, new Random(1));
-            assertEquals("INSTRUMENT_BROKEN", result.outcome().name());
+            assertEquals(CuttingResult.Outcome.INSTRUMENT_BROKEN, result.outcome());
             assertTrue(result.resultingBeings().isEmpty());
             assertTrue(instrument.exists());
             assertEquals(instrumentId, instrument.id());
