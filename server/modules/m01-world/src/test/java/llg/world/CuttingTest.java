@@ -30,14 +30,6 @@ class CuttingTest {
 
         holder.release(target);
         assertEquals(CuttingResult.Outcome.CUT, actor.cutThrough(instrument, target, new Random(1)).outcome());
-
-        var weakInstrument = instrument(2.0, 5.0, 2, true);
-        var hardTarget = being(5.0, 3.0, new CuboidDimensions(2.0, 1.0, 1.0));
-        weakInstrument.hold(new MaterialBeing());
-        assertThrows(UnsupportedOperationException.class,
-                () -> actor.cutThrough(weakInstrument, hardTarget, new Random(1)));
-        assertTrue(weakInstrument.exists());
-        assertTrue(hardTarget.exists());
     }
 
     @Test
@@ -145,33 +137,59 @@ class CuttingTest {
     }
 
     @Test
-    void destructionRequiresHardnessNotExceedingTargetAndForceExceedingLimit() {
+    void breakageRequiresHardnessNotExceedingTargetAndForceExceedingLimit() {
         var actor = actorWithForce(4.0);
-        var instrument = instrument(2.0, 5.0, 2, true);
-        var target = being(5.0, 3.0, new CuboidDimensions(2.0, 1.0, 1.0));
+        for (double targetHardness : new double[] {2.0, 3.0}) {
+            var instrument = instrument(2.0, 5.0, 2, true);
+            var target = being(5.0, targetHardness, new CuboidDimensions(2.0, 1.0, 1.0));
+            var instrumentId = instrument.id();
+            var targetId = target.id();
+            var targetSpatial = target.spatialConfiguration();
+            var targetProperties = target.physicalProperties();
+            var holder = new MaterialBeing();
+            holder.hold(instrument);
+            var carried = new MaterialBeing();
+            instrument.hold(carried);
 
-        assertEquals(CuttingResult.Outcome.UNCHANGED,
-                actor.cutThrough(instrument, target, new Random(1)).outcome());
-        assertTrue(instrument.exists());
-        assertTrue(target.exists());
+            actor.setMaximumApplicableForce(4.0);
+            assertEquals(CuttingResult.Outcome.UNCHANGED,
+                    actor.cutThrough(instrument, target, new Random(1)).outcome());
+            actor.setMaximumApplicableForce(5.0);
+            assertEquals(CuttingResult.Outcome.UNCHANGED,
+                    actor.cutThrough(instrument, target, new Random(1)).outcome());
+            assertTrue(instrument.isUsableCuttingInstrument());
 
-        actor.setMaximumApplicableForce(5.0);
-        assertEquals(CuttingResult.Outcome.UNCHANGED,
-                actor.cutThrough(instrument, target, new Random(1)).outcome());
-        assertTrue(instrument.exists());
+            actor.setMaximumApplicableForce(5.01);
+            var result = actor.cutThrough(instrument, target, new Random(1));
+            assertEquals(CuttingResult.Outcome.INSTRUMENT_BROKEN, result.outcome());
+            assertTrue(result.resultingBeings().isEmpty());
+            assertTrue(instrument.exists());
+            assertEquals(instrumentId, instrument.id());
+            assertFalse(instrument.isUsableCuttingInstrument());
+            assertEquals(2, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
+            assertTrue(target.exists());
+            assertEquals(targetId, target.id());
+            assertEquals(targetSpatial, target.spatialConfiguration());
+            assertEquals(targetProperties, target.physicalProperties());
+            assertEquals(5.0, target.requiredCuttingForce().orElseThrow());
+            assertEquals(CuttingResult.Outcome.INSTRUMENT_UNUSABLE,
+                    actor.cutThrough(instrument, target, new Random(1)).outcome());
 
-        actor.setMaximumApplicableForce(5.01);
-        assertEquals(CuttingResult.Outcome.INSTRUMENT_DESTROYED,
-                actor.cutThrough(instrument, target, new Random(1)).outcome());
-        assertFalse(instrument.exists());
-        assertTrue(target.exists());
-        assertEquals(2, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
+            assertEquals(holder, instrument.holder().orElseThrow());
+            holder.displace(new Vector3(1.0, 2.0, 3.0));
+            assertEquals(new Vector3(1.0, 2.0, 3.0), instrument.spatialConfiguration().centre());
+            assertEquals(instrument.spatialConfiguration().centre(), carried.spatialConfiguration().centre());
+            holder.release(instrument);
+            instrument.displace(new Vector3(1.0, 0.0, 0.0));
+            assertEquals(new Vector3(2.0, 2.0, 3.0), instrument.spatialConfiguration().centre());
+        }
     }
 
     @Test
     void repeatedCutsExhaustDurabilityWithoutDestroyingInstrument() {
         var actor = actorWithForce(10.0);
         var instrument = instrument(3.0, 20.0, 2, true);
+        var instrumentId = instrument.id();
 
         for (int use = 0; use < 2; use++) {
             var target = being(4.0, 2.0, new CuboidDimensions(2.0, 1.0, 1.0));
@@ -180,6 +198,7 @@ class CuttingTest {
         }
 
         assertTrue(instrument.exists());
+        assertEquals(instrumentId, instrument.id());
         assertFalse(instrument.isUsableCuttingInstrument());
         assertEquals(0, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
         var finalTarget = being(4.0, 2.0, new CuboidDimensions(2.0, 1.0, 1.0));
@@ -187,6 +206,35 @@ class CuttingTest {
                 actor.cutThrough(instrument, finalTarget, new Random(3)).outcome());
         assertTrue(instrument.exists());
         assertTrue(finalTarget.exists());
+    }
+
+    @Test
+    void ceasedTargetCannotParticipateInPhysicalActions() {
+        var actor = actorWithForce(10.0);
+        var instrument = instrument(3.0, 20.0, 3, true);
+        var target = being(4.0, 2.0, new CuboidDimensions(2.0, 1.0, 1.0));
+        target.setMaximumApplicableForce(10.0);
+        var id = target.id();
+        var spatial = target.spatialConfiguration();
+        assertEquals(CuttingResult.Outcome.CUT, actor.cutThrough(instrument, target, new Random(1)).outcome());
+        assertEquals(id, target.id());
+        assertFalse(target.exists());
+
+        assertThrows(IllegalStateException.class, () -> actor.hold(target));
+        assertThrows(IllegalStateException.class, () -> target.hold(actor));
+        assertThrows(IllegalStateException.class, () -> actor.release(target));
+        assertThrows(IllegalStateException.class, () -> target.release(actor));
+        assertThrows(IllegalStateException.class, () -> target.displace(new Vector3(1.0, 0.0, 0.0)));
+        assertThrows(IllegalStateException.class, () -> target.moveTo(new Vector3(1.0, 0.0, 0.0)));
+        assertThrows(IllegalStateException.class,
+                () -> target.setOrientation(new Vector3(0.0, 0.0, 1.0), new Vector3(0.0, 1.0, 0.0)));
+        assertEquals(spatial, target.spatialConfiguration());
+        var other = being(4.0, 1.0, new CuboidDimensions(2.0, 1.0, 1.0));
+        assertEquals(CuttingResult.Outcome.UNCHANGED, actor.cutThrough(instrument, target, new Random(1)).outcome());
+        assertEquals(CuttingResult.Outcome.UNCHANGED, target.cutThrough(instrument, other, new Random(1)).outcome());
+        assertEquals(CuttingResult.Outcome.UNCHANGED, actor.cutThrough(target, other, new Random(1)).outcome());
+        assertTrue(other.exists());
+        assertEquals(2, instrument.cuttingInstrumentProperties().orElseThrow().remainingUses());
     }
 
     @Test

@@ -25,7 +25,7 @@ public record CuttingResult(Outcome outcome, List<MaterialBeing> resultingBeings
 
     public enum Outcome {
         CUT,
-        INSTRUMENT_DESTROYED,
+        INSTRUMENT_BROKEN,
         INSTRUMENT_UNUSABLE,
         UNCONFIGURED,
         UNCHANGED
