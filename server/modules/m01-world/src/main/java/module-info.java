@@ -1,1 +1,3 @@
-module llg.world { }
+module llg.world {
+    exports llg.world;
+}
