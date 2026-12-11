@@ -32,6 +32,15 @@ public final class MaterialBeing {
         spatialConfiguration = spatialConfiguration.withCentre(centre);
     }
 
+    public synchronized void displace(Vector3 displacement) {
+        Objects.requireNonNull(displacement, "displacement");
+        var centre = spatialConfiguration.centre();
+        spatialConfiguration = spatialConfiguration.withCentre(new Vector3(
+                centre.x() + displacement.x(),
+                centre.y() + displacement.y(),
+                centre.z() + displacement.z()));
+    }
+
     public synchronized void setOrientation(Vector3 front, Vector3 top) {
         spatialConfiguration = spatialConfiguration.withOrientation(front, top);
     }
