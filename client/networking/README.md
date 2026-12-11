@@ -67,6 +67,22 @@ the device itself, and Android may block cleartext HTTP. The placeholder
 `org.example.llg` Android package and macOS bundle IDs must be replaced with
 identifiers controlled by the maintainer before distribution.
 
+For the debug APK, use the SDK build-tools `apksigner` to verify its signature
+and check that the signer is the expected local debug certificate:
+
+```sh
+apksigner verify --verbose --print-certs /tmp/llg-exports/android/llg.apk
+adb devices -l
+adb install -r /tmp/llg-exports/android/llg.apk
+adb shell monkey -p org.example.llg -c android.intent.category.LAUNCHER 1
+```
+
+Select one authorized device or emulator if several are connected. Confirm the
+launcher icon and the displayed `test message received`, not just a successful
+install or HTTP response. Record the device model, Android version, endpoint
+setup and observed result in F08. If an installed APK has a different signing
+key, Android will reject the update; uninstalling it removes its app data.
+
 The exports above are for testing, not distribution: Windows signing is off,
 macOS uses ad-hoc signing, and Android uses a local debug key. Release signing,
 Apple notarization, Android release keys and store configuration require
@@ -75,6 +91,24 @@ passwords, certificates or provisioning profiles; Godot stores secret preset
 settings under the ignored `client/.godot/` directory. Other signing settings
 and identifiers may be saved in the tracked export preset; use a disposable
 project copy for local iOS configuration.
+
+For an Android release, configure a maintainer-controlled package identifier
+and release keystore in the Godot Android export settings, export a release
+build, and verify its signing certificate with `apksigner` against the intended
+release certificate before distribution. Keep the release key protected and
+backed up; future updates must use the appropriate signing identity. No release
+key or distribution signing is provided by this project.
+
+Start the server as described above, configure the endpoint before exporting,
+then launch each exported build on its target. Keep the Linux/Windows executable
+and its `.pck` together; unpack the macOS ZIP before launching. Serve the web
+directory over HTTP(S), not `file://`, with the correct JavaScript and
+`application/wasm` MIME types and route `/message` to the server for the
+same-origin default. Use HTTPS and the deployment safeguards above outside
+local testing. The web preset does not require cross-origin isolation headers
+for threads. Confirm the scene displays `test message received` and record the
+OS/browser or device, export and launch results, and any failures in F08.
+An HTTP 200 alone or an export alone is not a platform acceptance check.
 
 ### iOS project and device check
 
@@ -124,14 +158,3 @@ privacy requirements may require an appropriate usage description and user
 permission; do not disable transport security to make the check pass.
 The placeholder identifier and `client/ios_icon.svg` are not distribution-ready.
 Remove the disposable copy and exported project when finished.
-
-Start the server as described above, configure the endpoint before exporting,
-then launch each exported build on its target. Keep the Linux/Windows executable
-and its `.pck` together; unpack the macOS ZIP before launching. Serve the web
-directory over HTTP(S), not `file://`, with the correct JavaScript and
-`application/wasm` MIME types and route `/message` to the server for the
-same-origin default. Use HTTPS and the deployment safeguards above outside
-local testing. The web preset does not require cross-origin isolation headers
-for threads. Confirm the scene displays `test message received` and record the
-OS/browser or device, export and launch results, and any failures in F08.
-An HTTP 200 alone or an export alone is not a platform acceptance check.
