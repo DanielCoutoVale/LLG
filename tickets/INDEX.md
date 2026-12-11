@@ -8,9 +8,9 @@ Unchecked tickets are pending review or implementation; scaffold is not proof of
 - [ ] [F03 — Implement module isolation tests](01-foundation/F03.md)
 - [x] [F04 — Enforce sensorial access boundaries](01-foundation/F04.md)
 - [ ] [F05 — Initialise Godot project](01-foundation/F05.md)
-- [ ] [F06 — Establish client–server communication](01-foundation/F06.md)
+- [x] [F06 — Establish client–server communication](01-foundation/F06.md) — local acknowledgement verified; separate-host checks outstanding
 - [x] [F07 — Configure persistence and isolated schemas](01-foundation/F07.md)
-- [ ] [F08 — Test web mobile and desktop exports](01-foundation/F08.md)
+- [ ] [F08 — Test web mobile and desktop exports](01-foundation/F08.md) — web/Linux evidence recorded; device and other host launches outstanding
 
 ## 02-world-simulation
 - [ ] [W01 — Represent material bounded beings](02-world-simulation/W01.md)
