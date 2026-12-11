@@ -118,6 +118,18 @@ class MaterialBeingTest {
     }
 
     @Test
+    void failedTranslationDoesNotMoveOnlyPartOfHoldingChain() {
+        var holder = new MaterialBeing();
+        var fruit = new MaterialBeing();
+        fruit.moveTo(new Vector3(Double.MAX_VALUE, 0.0, 0.0));
+        holder.hold(fruit);
+
+        assertThrows(IllegalArgumentException.class, () -> holder.displace(new Vector3(Double.MAX_VALUE, 0.0, 0.0)));
+        assertEquals(new Vector3(0.0, 0.0, 0.0), holder.spatialConfiguration().centre());
+        assertEquals(new Vector3(Double.MAX_VALUE, 0.0, 0.0), fruit.spatialConfiguration().centre());
+    }
+
+    @Test
     void changingOrientationPreservesCentreAndOrthogonality() {
         var fruit = new MaterialBeing();
         var centre = new Vector3(4.0, 5.0, 6.0);
