@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 class CuttingTest {
@@ -187,6 +190,44 @@ class CuttingTest {
                     .dot(part.spatialConfiguration().top()), 1e-9);
             assertEquals(new CuboidDimensions(2.0, 3.0, 2.5),
                     part.physicalProperties().orElseThrow().dimensions());
+        }
+    }
+
+    @Test
+    void concurrentCutsWithReversedInstrumentAndTargetOrderComplete() throws Exception {
+        var firstBeing = instrument(2.0, 0.0, 2, true);
+        var secondBeing = instrument(2.0, 0.0, 2, true);
+        var firstActor = actorWithForce(0.0);
+        var secondActor = actorWithForce(0.0);
+        firstBeing.setRequiredCuttingForce(0.0);
+        secondBeing.setRequiredCuttingForce(0.0);
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2, task -> {
+            var thread = new Thread(task);
+            thread.setDaemon(true);
+            return thread;
+        });
+
+        try {
+            var firstCut = executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return firstActor.cutThrough(firstBeing, secondBeing, new Random(1));
+            });
+            var secondCut = executor.submit(() -> {
+                ready.countDown();
+                start.await();
+                return secondActor.cutThrough(secondBeing, firstBeing, new Random(2));
+            });
+            assertTrue(ready.await(2, TimeUnit.SECONDS));
+            start.countDown();
+            assertEquals(CuttingResult.Outcome.UNCHANGED,
+                    firstCut.get(2, TimeUnit.SECONDS).outcome());
+            assertEquals(CuttingResult.Outcome.UNCHANGED,
+                    secondCut.get(2, TimeUnit.SECONDS).outcome());
+        } finally {
+            executor.shutdownNow();
         }
     }
 

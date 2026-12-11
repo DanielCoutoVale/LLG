@@ -116,8 +116,10 @@ public final class MaterialBeing {
                 || targetMaterial == null || requiredForce == null) {
             return CuttingResult.of(CuttingResult.Outcome.UNCONFIGURED);
         }
-        synchronized (instrument) {
-            synchronized (target) {
+        var firstLock = instrument.id.compareTo(target.id) < 0 ? instrument : target;
+        var secondLock = firstLock == instrument ? target : instrument;
+        synchronized (firstLock) {
+            synchronized (secondLock) {
                 if (!exists || !instrument.exists || !target.exists) {
                     return CuttingResult.of(CuttingResult.Outcome.UNCHANGED);
                 }
