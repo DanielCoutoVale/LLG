@@ -3,12 +3,51 @@ package llg.world;
 import java.util.Objects;
 import java.util.UUID;
 
-public record MaterialBeing(UUID id) {
-    public MaterialBeing {
-        Objects.requireNonNull(id, "id");
+public final class MaterialBeing {
+    private final UUID id;
+    private volatile SpatialConfiguration spatialConfiguration;
+
+    public MaterialBeing(UUID id) {
+        this(id, SpatialConfiguration.atOrigin());
     }
 
     public MaterialBeing() {
         this(UUID.randomUUID());
+    }
+
+    public MaterialBeing(UUID id, SpatialConfiguration spatialConfiguration) {
+        this.id = Objects.requireNonNull(id, "id");
+        this.spatialConfiguration = Objects.requireNonNull(spatialConfiguration, "spatialConfiguration");
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    public SpatialConfiguration spatialConfiguration() {
+        return spatialConfiguration;
+    }
+
+    public synchronized void moveTo(Vector3 centre) {
+        spatialConfiguration = spatialConfiguration.withCentre(centre);
+    }
+
+    public synchronized void setOrientation(Vector3 front, Vector3 top) {
+        spatialConfiguration = spatialConfiguration.withOrientation(front, top);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return this == other || other instanceof MaterialBeing being && id.equals(being.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return id.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "MaterialBeing[id=" + id + "]";
     }
 }
