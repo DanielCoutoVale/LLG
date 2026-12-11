@@ -130,6 +130,9 @@ public final class MaterialBeing {
                 || instrument.id.equals(target.id) || instrument.id.equals(id) || target.id.equals(id)) {
             return CuttingResult.of(CuttingResult.Outcome.UNCHANGED);
         }
+        if (instrument.holder != this) {
+            return CuttingResult.of(CuttingResult.Outcome.INSTRUMENT_NOT_HELD);
+        }
         var force = maximumApplicableForce;
         var toolProperties = instrument.cuttingInstrumentProperties;
         var toolMaterial = instrument.physicalProperties;
