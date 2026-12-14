@@ -1,1 +1,3 @@
-module llg.sensorial { }
+module llg.sensorial {
+    exports llg.sensorial;
+}
