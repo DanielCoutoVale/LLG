@@ -19,7 +19,7 @@ Unchecked tickets are pending review or implementation; scaffold is not proof of
 - [x] [W04 — Implement physical holding and releasing](02-world-simulation/W04.md)
 - [x] [W05 — Implement physical cutting](02-world-simulation/W05.md)
 - [ ] [W06 — Implement character-specific visual perception](02-world-simulation/W06.md)
-- [ ] [W07 — Implement character-specific auditory perception](02-world-simulation/W07.md)
+- [x] [W07 — Implement character-specific auditory perception](02-world-simulation/W07.md)
 - [ ] [W08 — Represent perceived phenomena in discourse](02-world-simulation/W08.md)
 
 ## 03-interpersonal-exchange
